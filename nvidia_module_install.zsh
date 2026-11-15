@@ -37,6 +37,8 @@ for kernel in /lib/modules/*; do
         "linux-modules-nvidia-${driver_version}-${kernel}"
         "linux-objects-nvidia-${driver_version}-${kernel}"
         "linux-signatures-nvidia-${kernel}"
+        # For llama.cpp and other CUDA based needs.
+        #"nvidia-cuda-toolkit"
     )
 done
 

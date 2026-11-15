@@ -108,7 +108,10 @@ activate_gpu() {
     GDK_BACKEND=wayland 
   )
   
-  app_name="${1:t}"
+  command_name="$1"
+  app_name="${command_name:t}"
+  shift
+
   app_conf="$CONF_DIR/${app_name}.conf"
   app_args=()
 
@@ -116,7 +119,7 @@ activate_gpu() {
     source "$app_conf"
   fi
 
-  env "${env_vars[@]}" "$app_name" "${app_args[@]}"
+  env "${env_vars[@]}" "$command_name" "${app_args[@]}" "$@"
 }
 
 if [[ -z "$1" ]]; then

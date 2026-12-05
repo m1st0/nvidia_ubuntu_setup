@@ -20,28 +20,18 @@ MODPROBE_DIR="$SCRIPT_DIR/modprobe.d"
 export GPU_DEV="0000:01:00.0"
 
 remove_modules() {
-  # Making sure the card is not suspended to prevent the held DRM busy state.
-  if [[ -e /proc/driver/nvidia/suspend ]]; then
-    printf '%s' "resume" | sudo tee /proc/driver/nvidia/suspend > /dev/null
-  fi
-
-  if ! sudo modprobe -r --wait 3000 nvidia_drm; then
-      messenger_end "Failed to unload nvidia_drm."
+  if ! sudo modprobe -r --wait 3000 nvidia_rs_uvm_bridge; then
+      messenger_end "Failed to unload nvidia_rs_uvm_bridge."
       return 1
   fi
 
-  if ! sudo modprobe -r --wait 3000 nvidia_modeset; then
-      messenger_end "Failed to unload nvidia_modeset."
+  if ! sudo modprobe -r --wait 3000 nvidia_rs_modeset_bridge; then
+      messenger_end "Failed to unload nvidia_rs_modeset_bridge."
       return 1
   fi
 
-  if ! sudo modprobe -r --wait 3000 nvidia_uvm; then
-      messenger_end "Failed to unload nvidia_uvm."
-      return 1
-  fi
-
-  if ! sudo modprobe -r --wait 3000 nvidia; then
-      messenger_end "Failed to unload nvidia."
+  if ! sudo modprobe -r --wait 3000 nvidia_rs; then
+      messenger_end "Failed to unload nvidia_rs."
       return 1
   fi
 
@@ -82,14 +72,12 @@ activate_gpu() {
     # Load base driver with GSP firmware disabled (prevents XiD lockup) for
     # GeForce GTX 1060 Mobile. Config includes `modeset=1 fbdev=1`.
     modprobe_conf="$MODPROBE_DIR/nvidia_gtx_1060_mobile.conf"
-    sudo modprobe -C "$modprobe_conf" nvidia_drm
+    sudo modprobe -C "$modprobe_conf" nvidia-rs nvidia_rs_uvm_bridge nvidia_rs_modeset_bridge
   else
     # Wayland needs NVIDIA's DRM/KMS support for the GPU to participate properly in the 
     # graphics stack, therefore modeset and fbdev for framebuffer coordination.
-    sudo modprobe nvidia_drm modeset=1 fbdev=1
+    sudo modprobe nvidia-rs nvidia_rs_uvm_bridge nvidia_rs_modeset_bridge
   fi
-
-  printf '%s' "resume" | sudo tee /proc/driver/nvidia/suspend > /dev/null
 
   # Power on the GPU
   printf '%s' "on" | sudo tee /sys/bus/pci/devices/$GPU_DEV/power/control > /dev/null
